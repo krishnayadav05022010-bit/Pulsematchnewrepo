@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PulseMatch - Emergency Blood Finder</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="root"><p style="padding:16px">Loading...</p></div>
+
+  <!-- React bina npm/build ke: CDN se load hota hai -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+const CAN_RECEIVE = {
+  'O-': ['O-'], 'O+': ['O+', 'O-'],
+  'A-': ['A-', 'O-'], 'A+': ['A+', 'A-', 'O+', 'O-'],
+  'B-': ['B-', 'O-'], 'B+': ['B+', 'B-', 'O+', 'O-'],
+  'AB-': ['AB-', 'A-', 'B-', 'O-'],
+  'AB+': ['AB+', 'AB-', 'A+', 'A-', 'B+', 'B-', 'O+', 'O-'],
+};
+const CITIES = {
+  Delhi: [28.6139, 77.209], Mumbai: [19.076, 72.8777], Lucknow: [26.8467, 80.9462],
+  Jaipur: [26.9124, 75.7873], Bengaluru: [12.9716, 77.5946], Kolkata: [22.5726, 88.3639],
+  Chennai: [13.0827, 80.2707], Hyderabad: [17.385, 78.4867], Pune: [18.5204, 73.8567],
+  Patna: [25.5941, 85.1376], Bhopal: [23.2599, 77.4126], Ahmedabad: [23.0225, 72.5714],
+};
+const ILLNESS = ['none', 'cold', 'fever', 'flu', 'covid', 'typhoid', 'malaria', 'dengue', 'jaundice', 'hepatitis', 'tuberculosis', 'other'];
+const ILLNESS_WAIT = { none: 0, cold: 14, fever: 14, flu: 14, covid: 28, malaria: 90, typhoid: 180, dengue: 180, jaundice: 365, hepatitis: 365, tuberculosis: 730, other: 30 };
+
+/* ---------- helpers ---------- */
+const DAY = 86400000;
+const daysSince = (d) => (d ? Math.floor((Date.now() - new Date(d).getTime()) / DAY) : Infinity);
+const daysAgoISO = (n) => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
+
+function dist(a, b) {
+  const R = 6371, rad = (x) => (x * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return +(R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x))).toFixed(1);
+}
+const eta = (km) => Math.max(1, Math.round(((km * 1.3) / 30) * 60));
+
+function checkEligibility(d) {
+  if (d.age < 18 || d.age > 65) return { ok: false, reason: 'Age 18 se 65 ke beech honi chahiye' };
+  if (d.weight < 45) return { ok: false, reason: 'Weight kam se kam 45 kg hona chahiye' };
+  const gap = daysSince(d.lastDonation);
+  if (gap < 90) return { ok: false, reason: `Last donation ${gap} din pehle tha (kam se kam 90 din ka gap chahiye)` };
+  const wait = ILLNESS_WAIT[d.illness] ?? 30;
+  if (wait > 0 && daysSince(d.illnessDate) < wait) return { ok: false, reason: `${d.illness} se recover ho rahe hain (${wait} din wait karein)` };
+  if (d.tattoo && daysSince(d.tattoo) < 180) return { ok: false, reason: 'Recent tattoo/surgery (6 mahine wait karein)' };
+  return { ok: true, reason: 'Eligible' };
+}
+
+/* matching: compatible blood wale hospitals + eligible donors, doori ke hisaab se sorted */
+function findMatches(hospitals, donors, loc, bg, need) {
+  const groups = CAN_RECEIVE[bg] || [];
+  const hs = hospitals.map((h) => {
+    const avail = groups.filter((g) => (h.stock[g] || 0) > 0).map((g) => ({ g, u: h.stock[g] }));
+    if (!avail.length) return null;
+    const km = dist(loc, h);
+    return { ...h, avail, km, mins: eta(km), exact: (h.stock[bg] || 0) >= need };
+  }).filter(Boolean).sort((a, b) => a.km - b.km).slice(0, 10);
+
+  const ds = donors.filter((d) => d.available && groups.includes(d.group) && checkEligibility(d).ok)
+    .map((d) => { const km = dist(loc, d); return { ...d, km, mins: eta(km) }; })
+    .sort((a, b) => a.km - b.km).slice(0, 10);
+  return { hs, ds };
+}
+
+/* ---------- storage + demo data ---------- */
+const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } };
+
+function rng(seed) { return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+
+function seedData() {
+  const r = rng(7);
+  const pick = (arr) => arr[Math.floor(r() * arr.length)];
+  const jitter = () => (r() - 0.5) * 0.12;
+  const hNames = ['City Hospital', 'Red Cross Blood Bank', 'Lifeline Medical Centre'];
+  const dNames = ['Aarav', 'Riya', 'Kabir', 'Sneha', 'Vikram', 'Ananya', 'Rohan', 'Priya', 'Arjun', 'Neha', 'Imran', 'Pooja'];
+  const hospitals = [], donors = [];
+  Object.entries(CITIES).forEach(([city, [lat, lng]]) => {
+    hNames.forEach((n, i) => {
+      const stock = {};
+      GROUPS.forEach((g) => { stock[g] = r() < 0.35 ? 0 : Math.floor(r() * 9) + 1; });
+      hospitals.push({
+        id: 'h' + hospitals.length, name: `${city} ${n}`, type: i === 1 ? 'blood_bank' : 'hospital',
+        phone: '98' + Math.floor(10000000 + r() * 89999999), address: city,
+        lat: lat + jitter(), lng: lng + jitter(), stock,
+      });
+    });
+    for (let i = 0; i < 6; i++) {
+      donors.push({
+        id: 'd' + donors.length, name: pick(dNames), phone: '97' + Math.floor(10000000 + r() * 89999999),
+        email: `donor${donors.length}@example.com`, group: pick(GROUPS),
+        age: 20 + Math.floor(r() * 30), weight: 50 + Math.floor(r() * 35),
+        illness: 'none', illnessDate: '', lastDonation: r() < 0.3 ? '' : daysAgoISO(100 + Math.floor(r() * 300)), tattoo: '',
+        lat: lat + jitter(), lng: lng + jitter(), available: r() < 0.85, allowContact: r() < 0.7,
+      });
+    }
+  });
+  return { hospitals, donors };
+}
+
+function initData() {
+  const h = load('pm_hospitals'), d = load('pm_donors');
+  return h && d ? { hospitals: h, donors: d } : seedData();
+}
+
+/* ---------- small components ---------- */
+function GroupSelect({ value, onChange }) {
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)}>
+      {GROUPS.map((g) => <option key={g}>{g}</option>)}
+    </select>
+  );
+}
+
+function LocationPicker({ value, onChange }) {
+  const [note, setNote] = useState('');
+  const [city, setCity] = useState('');
+  function pickCity(c) {
+    setCity(c);
+    if (!c) return;
+    const [lat, lng] = CITIES[c];
+    onChange({ lat, lng, label: c });
+    setNote('Location: ' + c);
+  }
+  function useGps() {
+    if (!navigator.geolocation) return alert('Is browser me GPS nahi hai, shehar chuno.');
+    setNote('Location dhundh rahe hain...');
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setCity(''); onChange({ lat: p.coords.latitude, lng: p.coords.longitude, label: 'GPS' }); setNote('GPS location mil gayi'); },
+      () => setNote('GPS nahi mila, shehar chuno.')
+    );
+  }
+  return (
+    <>
+      <select value={city} onChange={(e) => pickCity(e.target.value)}>
+        <option value="">Shehar chuno</option>
+        {Object.keys(CITIES).map((c) => <option key={c}>{c}</option>)}
+      </select>
+      <button type="button" className="secondary" onClick={useGps}>Use my GPS location</button>
+      <small>{value && !note ? 'Location set' : note}</small>
+    </>
+  );
+}
+
+function MapView({ loc, hs, ds }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (typeof L === 'undefined' || !ref.current) return;
+    const map = L.map(ref.current).setView([loc.lat, loc.lng], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
+    const pts = [[loc.lat, loc.lng]];
+    L.marker([loc.lat, loc.lng]).addTo(map).bindPopup('Aap yaha ho');
+    hs.forEach((h) => { L.circleMarker([h.lat, h.lng], { color: '#b71c1c', radius: 9 }).addTo(map).bindPopup(`${h.name}<br>${h.km} km, ~${h.mins} min`); pts.push([h.lat, h.lng]); });
+    ds.forEach((d) => { L.circleMarker([d.lat, d.lng], { color: '#1b7a34', radius: 7 }).addTo(map).bindPopup(`Donor ${d.group}<br>${d.km} km`); pts.push([d.lat, d.lng]); });
+    if (pts.length > 1) map.fitBounds(pts, { padding: [30, 30] });
+    setTimeout(() => map.invalidateSize(), 200);
+    return () => map.remove();
+  }, [loc, hs, ds]);
+  return <div id="map" ref={ref}></div>;
+}
+
+function HospitalCard({ h }) {
+  return (
+    <div className="card">
+      <b>{h.name}</b><span className="badge">{h.type === 'blood_bank' ? 'Blood Bank' : 'Hospital'}</span>
+      {h.exact ? <span className="badge green">Exact match</span> : <span className="badge">Compatible group</span>}
+      <br />{h.address}<br />Distance: {h.km} km | ETA: ~{h.mins} min<br />
+      Stock: {h.avail.map((a) => `${a.g} (${a.u})`).join(', ')}<br />
+      {h.phone && <a href={`tel:${h.phone}`}>Call {h.phone}</a>}
+    </div>
+  );
+}
+
+function DonorCard({ d }) {
+  return (
+    <div className="card">
+      <b>{d.name}</b><span className="badge">{d.group}</span><br />
+      Age: {d.age} | Weight: {d.weight} kg<br />
+      Distance: {d.km} km | ETA: ~{d.mins} min<br />
+      Last donation: {d.lastDonation || 'Kabhi nahi'}<br />
+      {d.allowContact
+        ? <><a href={`tel:${d.phone}`}>Call {d.phone}</a> | <a href={`mailto:${d.email}`}>{d.email}</a></>
+        : 'Donor ne contact details ki permission nahi di.'}
+    </div>
+  );
+}
+
+/* ---------- tabs ---------- */
+function FindBlood({ hospitals, donors }) {
+  const [group, setGroup] = useState('O+');
+  const [units, setUnits] = useState(1);
+  const [loc, setLoc] = useState(null);
+  const [res, setRes] = useState(null);
+
+  function submit(e) {
+    e.preventDefault();
+    if (!loc) return alert('Pehle location chuno (shehar ya GPS).');
+    setRes({ loc, ...findMatches(hospitals, donors, loc, group, Number(units) || 1) });
+  }
+
+  return (
+    <section>
+      <h2>Blood chahiye</h2>
+      <form onSubmit={submit}>
+        <label>Blood group</label>
+        <GroupSelect value={group} onChange={setGroup} />
+        <label>Kitni units</label>
+        <input type="number" min="1" value={units} onChange={(e) => setUnits(e.target.value)} />
+        <label>Aapki location</label>
+        <LocationPicker value={loc} onChange={setLoc} />
+        <button type="submit">Nearest blood dhundo</button>
+      </form>
+
+      {res && (
+        <div>
+          <MapView loc={res.loc} hs={res.hs} ds={res.ds} />
+          <h3>Hospitals / Blood Banks</h3>
+          {res.hs.length ? res.hs.map((h) => <HospitalCard key={h.id} h={h} />) : <p>Is area me abhi koi stock nahi mila. Neeche donors dekho.</p>}
+          <h3>Nearby Donors</h3>
+          {res.ds.length ? res.ds.map((d) => <DonorCard key={d.id} d={d} />) : <p>Abhi koi eligible donor available nahi.</p>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+const emptyDonor = { name: '', phone: '', email: '', group: 'O+', age: '', weight: '', illness: 'none', illnessDate: '', lastDonation: '', tattoo: '', allowContact: false };
+
+function DonorTab({ donors, setDonors }) {
+  const [f, setF] = useState(emptyDonor);
+  const [loc, setLoc] = useState(null);
+  const [msg, setMsg] = useState('');
+  const [formKey, setFormKey] = useState(0);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+
+  function submit(e) {
+    e.preventDefault();
+    if (!loc) return alert('Pehle location chuno (shehar ya GPS).');
+    const small = () => (Math.random() - 0.5) * 0.04; // privacy: location thodi hilti hai
+    const d = { ...f, id: 'd' + Date.now(), age: Number(f.age), weight: Number(f.weight), lat: loc.lat + small(), lng: loc.lng + small(), available: true };
+    setDonors([...donors, d]);
+    const r = checkEligibility(d);
+    setMsg(r.ok ? 'Registered! Aap donate kar sakte ho.' : 'Registered, lekin abhi eligible nahi: ' + r.reason);
+    setF(emptyDonor); setLoc(null); setFormKey(formKey + 1);
+  }
+
+  const toggle = (id) => setDonors(donors.map((d) => (d.id === id ? { ...d, available: !d.available } : d)));
+  const remove = (id) => setDonors(donors.filter((d) => d.id !== id));
+
+  return (
+    <section>
+      <h2>Donor Registration</h2>
+      <form onSubmit={submit}>
+        <input placeholder="Poora naam" required value={f.name} onChange={set('name')} />
+        <input placeholder="Phone number" required value={f.phone} onChange={set('phone')} />
+        <input type="email" placeholder="Email ID" required value={f.email} onChange={set('email')} />
+        <GroupSelect value={f.group} onChange={(g) => setF({ ...f, group: g })} />
+        <input type="number" placeholder="Age" required value={f.age} onChange={set('age')} />
+        <input type="number" placeholder="Weight (kg)" required value={f.weight} onChange={set('weight')} />
+        <label>Last bimari kaunsi thi?</label>
+        <select value={f.illness} onChange={set('illness')}>{ILLNESS.map((i) => <option key={i}>{i}</option>)}</select>
+        <label>Bimari kab hui thi?</label>
+        <input type="date" value={f.illnessDate} onChange={set('illnessDate')} />
+        <label>Last blood donation kab kiya?</label>
+        <input type="date" value={f.lastDonation} onChange={set('lastDonation')} />
+        <label>Last tattoo / surgery ki date (agar hui ho)</label>
+        <input type="date" value={f.tattoo} onChange={set('tattoo')} />
+        <label>Aapki location</label>
+        <LocationPicker key={formKey} value={loc} onChange={setLoc} />
+        <label className="check">
+          <input type="checkbox" checked={f.allowContact} onChange={set('allowContact')} />
+          Zaruratmand ko meri phone/email dikhane ki permission deta/deti hu
+        </label>
+        <button type="submit">Register as Donor</button>
+        <p>{msg}</p>
+      </form>
+
+      <h3>Registered donors</h3>
+      {donors.slice().reverse().slice(0, 30).map((d) => {
+        const r = checkEligibility(d);
+        return (
+          <div className="card" key={d.id}>
+            <b>{d.name}</b><span className="badge">{d.group}</span>
+            <span className={'badge ' + (r.ok ? 'green' : '')}>{r.ok ? 'Eligible' : 'Not eligible'}</span><br />
+            {!r.ok && <>{r.reason}<br /></>}
+            Status: {d.available ? 'Available now' : 'Not available'}
+            <div className="row">
+              <button type="button" className="secondary" onClick={() => toggle(d.id)}>{d.available ? 'Mark not available' : 'Mark available'}</button>
+              <button type="button" className="secondary" onClick={() => remove(d.id)}>Delete</button>
+            </div>
+          </div>
+        );
+      })}
+      {!donors.length && <p>Abhi koi donor nahi.</p>}
+    </section>
+  );
+}
+
+const emptyStock = () => Object.fromEntries(GROUPS.map((g) => [g, 0]));
+
+function HospitalTab({ hospitals, setHospitals }) {
+  const [sel, setSel] = useState('');
+  const [f, setF] = useState({ name: '', type: 'hospital', phone: '', address: '' });
+  const [stock, setStock] = useState(emptyStock());
+  const [loc, setLoc] = useState(null);
+  const [msg, setMsg] = useState('');
+  const [locKey, setLocKey] = useState(0);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  function choose(id) {
+    setSel(id); setLoc(null); setLocKey(locKey + 1); setMsg('');
+    const h = hospitals.find((x) => x.id === id);
+    if (h) { setF({ name: h.name, type: h.type, phone: h.phone || '', address: h.address || '' }); setStock({ ...emptyStock(), ...h.stock }); }
+    else { setF({ name: '', type: 'hospital', phone: '', address: '' }); setStock(emptyStock()); }
+  }
+
+  function submit(e) {
+    e.preventDefault();
+    const clean = Object.fromEntries(GROUPS.map((g) => [g, Math.max(0, Number(stock[g]) || 0)]));
+    const existing = hospitals.find((x) => x.id === sel);
+    if (!existing && !loc) return alert('Naye hospital ke liye location chuno.');
+    if (existing) {
+      setHospitals(hospitals.map((h) => (h.id === sel ? { ...h, ...f, stock: clean, ...(loc ? { lat: loc.lat, lng: loc.lng } : {}) } : h)));
+    } else {
+      const id = 'h' + Date.now();
+      setHospitals([...hospitals, { id, ...f, stock: clean, lat: loc.lat, lng: loc.lng }]);
+      setSel(id);
+    }
+    setMsg('Save ho gaya.');
+  }
+
+  return (
+    <section>
+      <h2>Hospital / Blood Bank Stock</h2>
+      <form onSubmit={submit}>
+        <label>Hospital chuno ya naya add karo</label>
+        <select value={sel} onChange={(e) => choose(e.target.value)}>
+          <option value="">+ Naya hospital add karo</option>
+          {hospitals.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+        </select>
+        <input placeholder="Hospital / Blood bank ka naam" required value={f.name} onChange={set('name')} />
+        <select value={f.type} onChange={set('type')}>
+          <option value="hospital">Hospital</option>
+          <option value="blood_bank">Blood Bank</option>
+        </select>
+        <input placeholder="Phone number" value={f.phone} onChange={set('phone')} />
+        <input placeholder="Address" value={f.address} onChange={set('address')} />
+        <label>Location {sel && '(purani rahegi, badalni ho to nayi chuno)'}</label>
+        <LocationPicker key={locKey} value={loc} onChange={setLoc} />
+        <label>Stock (units)</label>
+        <div id="stock-grid">
+          {GROUPS.map((g) => (
+            <div key={g}><span>{g}</span>
+              <input type="number" min="0" value={stock[g]} onChange={(e) => setStock({ ...stock, [g]: e.target.value })} />
+            </div>
+          ))}
+        </div>
+        <button type="submit">Save</button>
+        <p>{msg}</p>
+      </form>
+    </section>
+  );
+}
+
+/* ---------- App ---------- */
+function App() {
+  const [tab, setTab] = useState('find');
+  const [data, setData] = useState(initData);
+
+  useEffect(() => { save('pm_hospitals', data.hospitals); save('pm_donors', data.donors); }, [data]);
+
+  const setHospitals = (hospitals) => setData((d) => ({ ...d, hospitals }));
+  const setDonors = (donors) => setData((d) => ({ ...d, donors }));
+  const reset = () => { if (confirm('Saara data hata kar demo data wapas daalein?')) setData(seedData()); };
+
+  const tabs = [['find', 'Need Blood'], ['donor', 'Become Donor'], ['hosp', 'Hospital Stock']];
+  return (
+    <>
+      <header>
+        <h1>PulseMatch</h1>
+        <p>Emergency me blood, ek hi jagah</p>
+      </header>
+      <nav>
+        {tabs.map(([k, label]) => (
+          <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{label}</button>
+        ))}
+      </nav>
+      <main>
+        {tab === 'find' && <FindBlood hospitals={data.hospitals} donors={data.donors} />}
+        {tab === 'donor' && <DonorTab donors={data.donors} setDonors={setDonors} />}
+        {tab === 'hosp' && <HospitalTab hospitals={data.hospitals} setHospitals={setHospitals} />}
+      </main>
+      <footer>
+        <p>Prototype: data sirf is browser me save hota hai.</p>
+        <button className="secondary" onClick={reset}>Reset demo data</button>
+      </footer>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+
+  </script>
+</body>
+</html>
