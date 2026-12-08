@@ -1,0 +1,47 @@
+// UI translations. To add a language: add a new block and a button in index.html.
+const I18N = {
+  en: {
+    title: "PulseMatch", subtitle: "Find compatible blood donors fast",
+    tab_need: "I need blood", tab_donate: "I want to donate",
+    f_patient: "Patient name", f_phone: "Contact phone", f_bt_needed: "Blood type needed",
+    f_units: "Units", f_hospital: "Hospital", f_state: "State / Union Territory", f_city: "City / District",
+    select_state: "Select state…", select_city: "Select city…", other_city: "Other (type below)…",
+    f_city_other: "Type your city / district",
+    btn_loc: "📍 Use my location (better ranking)", btn_loc_donor: "📍 Add my location",
+    loc_ok: "Location captured ✓", loc_fail: "Location unavailable (allow permission or continue without)",
+    btn_find: "Find donors now",
+    d_name: "Full name", d_phone: "Phone", d_bt: "Blood type",
+    d_last: "Last donation date (optional)", d_test: "When was your last blood test?",
+    d_cond_q: "Do you have any disease or medical condition? (e.g. HIV, hepatitis, malaria, diabetes on insulin, anaemia)",
+    select: "Select…", no: "No", yes: "Yes", describe: "Please describe",
+    d_age: "Age", d_weight: "Weight (kg)",
+    d_tattoo: "Tattoo or piercing in the last 6 months?", d_surgery: "Surgery in the last 6 months?",
+    d_med: "Currently taking any regular medication?", btn_register: "Register as donor",
+    res_title: "{n} potential donor(s)", res_none: "No matching donors yet. Please contact your nearest blood bank.",
+    exact: "Exact type match", compatible: "Compatible type", tested: "Recently tested ✓",
+    med_check: "Confirm medication with blood bank", call: "Call", net_error: "Network error. Please try again.",
+    lang_en: "English", lang_hi: "हिन्दी"
+  },
+  hi: {
+    title: "पल्समैच", subtitle: "संगत रक्तदाताओं को तुरंत खोजें",
+    tab_need: "मुझे रक्त चाहिए", tab_donate: "मैं रक्तदान करना चाहता/चाहती हूँ",
+    f_patient: "मरीज़ का नाम", f_phone: "संपर्क फ़ोन", f_bt_needed: "आवश्यक रक्त समूह",
+    f_units: "यूनिट", f_hospital: "अस्पताल", f_state: "राज्य / केंद्र शासित प्रदेश", f_city: "शहर / ज़िला",
+    select_state: "राज्य चुनें…", select_city: "शहर चुनें…", other_city: "अन्य (नीचे लिखें)…",
+    f_city_other: "अपना शहर / ज़िला लिखें",
+    btn_loc: "📍 मेरी लोकेशन का उपयोग करें (बेहतर परिणाम)", btn_loc_donor: "📍 मेरी लोकेशन जोड़ें",
+    loc_ok: "लोकेशन मिल गई ✓", loc_fail: "लोकेशन उपलब्ध नहीं (अनुमति दें या बिना लोकेशन के आगे बढ़ें)",
+    btn_find: "अभी दाता खोजें",
+    d_name: "पूरा नाम", d_phone: "फ़ोन", d_bt: "रक्त समूह",
+    d_last: "पिछला रक्तदान कब किया (वैकल्पिक)", d_test: "आपका पिछला रक्त परीक्षण कब हुआ था?",
+    d_cond_q: "क्या आपको कोई बीमारी या चिकित्सीय स्थिति है? (जैसे एचआईवी, हेपेटाइटिस, मलेरिया, इंसुलिन पर मधुमेह, एनीमिया)",
+    select: "चुनें…", no: "नहीं", yes: "हाँ", describe: "कृपया विवरण दें",
+    d_age: "आयु", d_weight: "वज़न (किग्रा)",
+    d_tattoo: "पिछले 6 महीनों में टैटू या पियर्सिंग?", d_surgery: "पिछले 6 महीनों में कोई सर्जरी?",
+    d_med: "क्या आप नियमित रूप से कोई दवा ले रहे हैं?", btn_register: "दाता के रूप में पंजीकरण करें",
+    res_title: "{n} संभावित दाता", res_none: "अभी कोई मेल खाने वाला दाता नहीं मिला। कृपया अपने नज़दीकी ब्लड बैंक से संपर्क करें।",
+    exact: "सटीक रक्त समूह मेल", compatible: "संगत रक्त समूह", tested: "हाल ही में जाँच ✓",
+    med_check: "दवा के बारे में ब्लड बैंक से पुष्टि करें", call: "कॉल करें", net_error: "नेटवर्क त्रुटि। कृपया दोबारा प्रयास करें।",
+    lang_en: "English", lang_hi: "हिन्दी"
+  }
+};

@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PulseMatch</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head><body>
+<header>
+ <h1>🩸 <span data-i18n="title"></span></h1><p data-i18n="subtitle"></p>
+ <div class="lang">
+  <button id="lang_en" onclick="setLang('en')" data-i18n="lang_en"></button>
+  <button id="lang_hi" onclick="setLang('hi')" data-i18n="lang_hi"></button>
+ </div>
+</header>
+<main>
+ <div class="tabs">
+  <button id="t1" class="on" onclick="tab(1)" data-i18n="tab_need"></button>
+  <button id="t2" onclick="tab(2)" data-i18n="tab_donate"></button>
+ </div>
+
+ <section id="p1" class="card">
+  <label data-i18n="f_patient"></label><input id="r_name">
+  <label data-i18n="f_phone"></label><input id="r_phone" type="tel" inputmode="tel">
+  <div class="row">
+   <div><label data-i18n="f_bt_needed"></label><select id="r_bt">{% for b in types %}<option>{{b}}</option>{% endfor %}</select></div>
+   <div><label data-i18n="f_units"></label><input id="r_units" type="number" min="1" value="1"></div>
+  </div>
+  <label data-i18n="f_hospital"></label><input id="r_hosp">
+  <label data-i18n="f_state"></label><select id="r_state" onchange="onStateChange('r')"></select>
+  <label data-i18n="f_city"></label><select id="r_city" onchange="onCityChange('r')"></select>
+  <div id="r_city_other_box" class="hide"><label data-i18n="f_city_other"></label><input id="r_city_other"></div>
+  <button class="ghost" onclick="geo('r')" data-i18n="btn_loc"></button>
+  <small id="r_geo"></small>
+  <button class="go" onclick="request_blood()" data-i18n="btn_find"></button>
+  <div id="r_msg"></div>
+ </section>
+
+ <section id="p2" class="card hide">
+  <label data-i18n="d_name"></label><input id="d_name">
+  <label data-i18n="d_phone"></label><input id="d_phone" type="tel" inputmode="tel">
+  <label data-i18n="d_bt"></label><select id="d_bt">{% for b in types %}<option>{{b}}</option>{% endfor %}</select>
+  <label data-i18n="f_state"></label><select id="d_state" onchange="onStateChange('d')"></select>
+  <label data-i18n="f_city"></label><select id="d_city" onchange="onCityChange('d')"></select>
+  <div id="d_city_other_box" class="hide"><label data-i18n="f_city_other"></label><input id="d_city_other"></div>
+  <label data-i18n="d_last"></label><input id="d_last" type="date">
+  <label data-i18n="d_test"></label><input id="d_test" type="date">
+  <label data-i18n="d_cond_q"></label>
+  <select id="d_cond" onchange="document.getElementById('cd').classList.toggle('hide',this.value!='yes')">
+   <option value="" data-i18n="select"></option><option value="no" data-i18n="no"></option><option value="yes" data-i18n="yes"></option></select>
+  <div id="cd" class="hide"><label data-i18n="describe"></label><input id="d_cdet"></div>
+  <div class="row">
+   <div><label data-i18n="d_age"></label><input id="d_age" type="number" inputmode="numeric" min="10" max="100"></div>
+   <div><label data-i18n="d_weight"></label><input id="d_wt" type="number" inputmode="decimal" min="20" max="250"></div>
+  </div>
+  <label data-i18n="d_tattoo"></label>
+  <select id="d_tat"><option value="" data-i18n="select"></option><option value="no" data-i18n="no"></option><option value="yes" data-i18n="yes"></option></select>
+  <label data-i18n="d_surgery"></label>
+  <select id="d_surg"><option value="" data-i18n="select"></option><option value="no" data-i18n="no"></option><option value="yes" data-i18n="yes"></option></select>
+  <label data-i18n="d_med"></label>
+  <select id="d_med"><option value="" data-i18n="select"></option><option value="no" data-i18n="no"></option><option value="yes" data-i18n="yes"></option></select>
+  <button class="ghost" onclick="geo('d')" data-i18n="btn_loc_donor"></button>
+  <small id="d_geo"></small>
+  <button class="go" onclick="register()" data-i18n="btn_register"></button>
+  <div id="d_msg"></div>
+ </section>
+
+ <div id="results"></div>
+</main>
+<script src="{{ url_for('static', filename='i18n.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body></html>

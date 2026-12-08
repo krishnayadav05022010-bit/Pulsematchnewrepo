@@ -1,0 +1,655 @@
+[
+ {
+  "code": "AP",
+  "en": "Andhra Pradesh",
+  "hi": "आंध्र प्रदेश",
+  "type": "state",
+  "cities": [
+   "Anantapur",
+   "Eluru",
+   "Guntur",
+   "Kadapa",
+   "Kakinada",
+   "Kurnool",
+   "Nellore",
+   "Ongole",
+   "Rajahmundry",
+   "Tirupati",
+   "Vijayawada",
+   "Visakhapatnam"
+  ]
+ },
+ {
+  "code": "AR",
+  "en": "Arunachal Pradesh",
+  "hi": "अरुणाचल प्रदेश",
+  "type": "state",
+  "cities": [
+   "Along",
+   "Bomdila",
+   "Itanagar",
+   "Naharlagun",
+   "Pasighat",
+   "Tawang",
+   "Tezu",
+   "Ziro"
+  ]
+ },
+ {
+  "code": "AS",
+  "en": "Assam",
+  "hi": "असम",
+  "type": "state",
+  "cities": [
+   "Bongaigaon",
+   "Dhubri",
+   "Dibrugarh",
+   "Goalpara",
+   "Guwahati",
+   "Jorhat",
+   "Nagaon",
+   "Silchar",
+   "Tezpur",
+   "Tinsukia"
+  ]
+ },
+ {
+  "code": "BR",
+  "en": "Bihar",
+  "hi": "बिहार",
+  "type": "state",
+  "cities": [
+   "Arrah",
+   "Begusarai",
+   "Bhagalpur",
+   "Chhapra",
+   "Darbhanga",
+   "Gaya",
+   "Hajipur",
+   "Katihar",
+   "Munger",
+   "Muzaffarpur",
+   "Patna",
+   "Purnia",
+   "Samastipur",
+   "Sasaram"
+  ]
+ },
+ {
+  "code": "CG",
+  "en": "Chhattisgarh",
+  "hi": "छत्तीसगढ़",
+  "type": "state",
+  "cities": [
+   "Ambikapur",
+   "Bhilai",
+   "Bilaspur",
+   "Durg",
+   "Jagdalpur",
+   "Korba",
+   "Raigarh",
+   "Raipur",
+   "Rajnandgaon"
+  ]
+ },
+ {
+  "code": "GA",
+  "en": "Goa",
+  "hi": "गोवा",
+  "type": "state",
+  "cities": [
+   "Bicholim",
+   "Mapusa",
+   "Margao",
+   "Panaji",
+   "Ponda",
+   "Vasco da Gama"
+  ]
+ },
+ {
+  "code": "GJ",
+  "en": "Gujarat",
+  "hi": "गुजरात",
+  "type": "state",
+  "cities": [
+   "Ahmedabad",
+   "Anand",
+   "Bharuch",
+   "Bhavnagar",
+   "Bhuj",
+   "Gandhinagar",
+   "Jamnagar",
+   "Junagadh",
+   "Mehsana",
+   "Morbi",
+   "Nadiad",
+   "Porbandar",
+   "Rajkot",
+   "Surat",
+   "Surendranagar",
+   "Vadodara"
+  ]
+ },
+ {
+  "code": "HR",
+  "en": "Haryana",
+  "hi": "हरियाणा",
+  "type": "state",
+  "cities": [
+   "Ambala",
+   "Bhiwani",
+   "Faridabad",
+   "Gurugram",
+   "Hisar",
+   "Jind",
+   "Karnal",
+   "Kurukshetra",
+   "Panchkula",
+   "Panipat",
+   "Rohtak",
+   "Sirsa",
+   "Sonipat",
+   "Yamunanagar"
+  ]
+ },
+ {
+  "code": "HP",
+  "en": "Himachal Pradesh",
+  "hi": "हिमाचल प्रदेश",
+  "type": "state",
+  "cities": [
+   "Bilaspur",
+   "Chamba",
+   "Dharamshala",
+   "Hamirpur",
+   "Kangra",
+   "Kullu",
+   "Mandi",
+   "Shimla",
+   "Solan",
+   "Una"
+  ]
+ },
+ {
+  "code": "JH",
+  "en": "Jharkhand",
+  "hi": "झारखंड",
+  "type": "state",
+  "cities": [
+   "Bokaro",
+   "Deoghar",
+   "Dhanbad",
+   "Dumka",
+   "Giridih",
+   "Hazaribagh",
+   "Jamshedpur",
+   "Medininagar",
+   "Ramgarh",
+   "Ranchi"
+  ]
+ },
+ {
+  "code": "KA",
+  "en": "Karnataka",
+  "hi": "कर्नाटक",
+  "type": "state",
+  "cities": [
+   "Ballari",
+   "Belagavi",
+   "Bengaluru",
+   "Bidar",
+   "Davanagere",
+   "Dharwad",
+   "Hassan",
+   "Hubballi",
+   "Kalaburagi",
+   "Mangaluru",
+   "Mysuru",
+   "Raichur",
+   "Shivamogga",
+   "Tumakuru",
+   "Udupi",
+   "Vijayapura"
+  ]
+ },
+ {
+  "code": "KL",
+  "en": "Kerala",
+  "hi": "केरल",
+  "type": "state",
+  "cities": [
+   "Alappuzha",
+   "Idukki",
+   "Kannur",
+   "Kasaragod",
+   "Kochi",
+   "Kollam",
+   "Kottayam",
+   "Kozhikode",
+   "Malappuram",
+   "Palakkad",
+   "Pathanamthitta",
+   "Thiruvananthapuram",
+   "Thrissur",
+   "Wayanad"
+  ]
+ },
+ {
+  "code": "MP",
+  "en": "Madhya Pradesh",
+  "hi": "मध्य प्रदेश",
+  "type": "state",
+  "cities": [
+   "Bhopal",
+   "Burhanpur",
+   "Chhindwara",
+   "Dewas",
+   "Gwalior",
+   "Indore",
+   "Jabalpur",
+   "Katni",
+   "Khandwa",
+   "Ratlam",
+   "Rewa",
+   "Sagar",
+   "Satna",
+   "Singrauli",
+   "Ujjain"
+  ]
+ },
+ {
+  "code": "MH",
+  "en": "Maharashtra",
+  "hi": "महाराष्ट्र",
+  "type": "state",
+  "cities": [
+   "Ahilyanagar",
+   "Akola",
+   "Amravati",
+   "Chhatrapati Sambhajinagar",
+   "Dhule",
+   "Jalgaon",
+   "Kolhapur",
+   "Latur",
+   "Mumbai",
+   "Nagpur",
+   "Nanded",
+   "Nashik",
+   "Navi Mumbai",
+   "Pimpri-Chinchwad",
+   "Pune",
+   "Ratnagiri",
+   "Sangli",
+   "Satara",
+   "Solapur",
+   "Thane"
+  ]
+ },
+ {
+  "code": "MN",
+  "en": "Manipur",
+  "hi": "मणिपुर",
+  "type": "state",
+  "cities": [
+   "Bishnupur",
+   "Churachandpur",
+   "Imphal",
+   "Senapati",
+   "Thoubal",
+   "Ukhrul"
+  ]
+ },
+ {
+  "code": "ML",
+  "en": "Meghalaya",
+  "hi": "मेघालय",
+  "type": "state",
+  "cities": [
+   "Baghmara",
+   "Jowai",
+   "Nongstoin",
+   "Shillong",
+   "Tura",
+   "Williamnagar"
+  ]
+ },
+ {
+  "code": "MZ",
+  "en": "Mizoram",
+  "hi": "मिज़ोरम",
+  "type": "state",
+  "cities": [
+   "Aizawl",
+   "Champhai",
+   "Kolasib",
+   "Lunglei",
+   "Saiha",
+   "Serchhip"
+  ]
+ },
+ {
+  "code": "NL",
+  "en": "Nagaland",
+  "hi": "नागालैंड",
+  "type": "state",
+  "cities": [
+   "Dimapur",
+   "Kohima",
+   "Mokokchung",
+   "Tuensang",
+   "Wokha",
+   "Zunheboto"
+  ]
+ },
+ {
+  "code": "OD",
+  "en": "Odisha",
+  "hi": "ओडिशा",
+  "type": "state",
+  "cities": [
+   "Balasore",
+   "Baripada",
+   "Berhampur",
+   "Bhadrak",
+   "Bhubaneswar",
+   "Cuttack",
+   "Jharsuguda",
+   "Koraput",
+   "Puri",
+   "Rourkela",
+   "Sambalpur"
+  ]
+ },
+ {
+  "code": "PB",
+  "en": "Punjab",
+  "hi": "पंजाब",
+  "type": "state",
+  "cities": [
+   "Amritsar",
+   "Bathinda",
+   "Faridkot",
+   "Firozpur",
+   "Hoshiarpur",
+   "Jalandhar",
+   "Ludhiana",
+   "Moga",
+   "Mohali",
+   "Pathankot",
+   "Patiala",
+   "Sangrur"
+  ]
+ },
+ {
+  "code": "RJ",
+  "en": "Rajasthan",
+  "hi": "राजस्थान",
+  "type": "state",
+  "cities": [
+   "Ajmer",
+   "Alwar",
+   "Barmer",
+   "Bharatpur",
+   "Bhilwara",
+   "Bikaner",
+   "Chittorgarh",
+   "Jaipur",
+   "Jaisalmer",
+   "Jodhpur",
+   "Kota",
+   "Pali",
+   "Sikar",
+   "Sri Ganganagar",
+   "Udaipur"
+  ]
+ },
+ {
+  "code": "SK",
+  "en": "Sikkim",
+  "hi": "सिक्किम",
+  "type": "state",
+  "cities": [
+   "Gangtok",
+   "Gyalshing",
+   "Jorethang",
+   "Mangan",
+   "Namchi",
+   "Rangpo"
+  ]
+ },
+ {
+  "code": "TN",
+  "en": "Tamil Nadu",
+  "hi": "तमिलनाडु",
+  "type": "state",
+  "cities": [
+   "Chennai",
+   "Coimbatore",
+   "Cuddalore",
+   "Dindigul",
+   "Erode",
+   "Kanchipuram",
+   "Karur",
+   "Madurai",
+   "Nagercoil",
+   "Salem",
+   "Thanjavur",
+   "Thoothukudi",
+   "Tiruchirappalli",
+   "Tirunelveli",
+   "Tiruppur",
+   "Vellore"
+  ]
+ },
+ {
+  "code": "TS",
+  "en": "Telangana",
+  "hi": "तेलंगाना",
+  "type": "state",
+  "cities": [
+   "Adilabad",
+   "Hyderabad",
+   "Karimnagar",
+   "Khammam",
+   "Mahbubnagar",
+   "Nalgonda",
+   "Nizamabad",
+   "Ramagundam",
+   "Secunderabad",
+   "Siddipet",
+   "Warangal"
+  ]
+ },
+ {
+  "code": "TR",
+  "en": "Tripura",
+  "hi": "त्रिपुरा",
+  "type": "state",
+  "cities": [
+   "Agartala",
+   "Ambassa",
+   "Belonia",
+   "Dharmanagar",
+   "Kailashahar",
+   "Udaipur"
+  ]
+ },
+ {
+  "code": "UP",
+  "en": "Uttar Pradesh",
+  "hi": "उत्तर प्रदेश",
+  "type": "state",
+  "cities": [
+   "Agra",
+   "Aligarh",
+   "Ayodhya",
+   "Azamgarh",
+   "Bareilly",
+   "Firozabad",
+   "Ghaziabad",
+   "Gorakhpur",
+   "Jhansi",
+   "Kanpur",
+   "Lucknow",
+   "Mathura",
+   "Meerut",
+   "Mirzapur",
+   "Moradabad",
+   "Muzaffarnagar",
+   "Noida",
+   "Prayagraj",
+   "Rampur",
+   "Saharanpur",
+   "Shahjahanpur",
+   "Varanasi"
+  ]
+ },
+ {
+  "code": "UK",
+  "en": "Uttarakhand",
+  "hi": "उत्तराखंड",
+  "type": "state",
+  "cities": [
+   "Almora",
+   "Dehradun",
+   "Haldwani",
+   "Haridwar",
+   "Kashipur",
+   "Nainital",
+   "Pauri",
+   "Pithoragarh",
+   "Rishikesh",
+   "Roorkee",
+   "Rudrapur"
+  ]
+ },
+ {
+  "code": "WB",
+  "en": "West Bengal",
+  "hi": "पश्चिम बंगाल",
+  "type": "state",
+  "cities": [
+   "Asansol",
+   "Bankura",
+   "Bardhaman",
+   "Berhampore",
+   "Cooch Behar",
+   "Darjeeling",
+   "Durgapur",
+   "Haldia",
+   "Howrah",
+   "Jalpaiguri",
+   "Kharagpur",
+   "Kolkata",
+   "Krishnanagar",
+   "Malda",
+   "Siliguri"
+  ]
+ },
+ {
+  "code": "AN",
+  "en": "Andaman and Nicobar Islands",
+  "hi": "अंडमान और निकोबार द्वीप समूह",
+  "type": "ut",
+  "cities": [
+   "Car Nicobar",
+   "Diglipur",
+   "Mayabunder",
+   "Port Blair",
+   "Rangat"
+  ]
+ },
+ {
+  "code": "CH",
+  "en": "Chandigarh",
+  "hi": "चंडीगढ़",
+  "type": "ut",
+  "cities": [
+   "Chandigarh"
+  ]
+ },
+ {
+  "code": "DD",
+  "en": "Dadra and Nagar Haveli and Daman and Diu",
+  "hi": "दादरा और नगर हवेली और दमन और दीव",
+  "type": "ut",
+  "cities": [
+   "Daman",
+   "Diu",
+   "Silvassa"
+  ]
+ },
+ {
+  "code": "DL",
+  "en": "Delhi",
+  "hi": "दिल्ली",
+  "type": "ut",
+  "cities": [
+   "Central Delhi",
+   "East Delhi",
+   "New Delhi",
+   "North Delhi",
+   "North East Delhi",
+   "North West Delhi",
+   "Shahdara",
+   "South Delhi",
+   "South East Delhi",
+   "South West Delhi",
+   "West Delhi"
+  ]
+ },
+ {
+  "code": "JK",
+  "en": "Jammu and Kashmir",
+  "hi": "जम्मू और कश्मीर",
+  "type": "ut",
+  "cities": [
+   "Anantnag",
+   "Baramulla",
+   "Budgam",
+   "Jammu",
+   "Kathua",
+   "Kupwara",
+   "Poonch",
+   "Pulwama",
+   "Rajouri",
+   "Sopore",
+   "Srinagar",
+   "Udhampur"
+  ]
+ },
+ {
+  "code": "LA",
+  "en": "Ladakh",
+  "hi": "लद्दाख",
+  "type": "ut",
+  "cities": [
+   "Kargil",
+   "Leh"
+  ]
+ },
+ {
+  "code": "LD",
+  "en": "Lakshadweep",
+  "hi": "लक्षद्वीप",
+  "type": "ut",
+  "cities": [
+   "Agatti",
+   "Amini",
+   "Kavaratti",
+   "Minicoy"
+  ]
+ },
+ {
+  "code": "PY",
+  "en": "Puducherry",
+  "hi": "पुदुचेरी",
+  "type": "ut",
+  "cities": [
+   "Karaikal",
+   "Mahe",
+   "Puducherry",
+   "Yanam"
+  ]
+ }
+]
