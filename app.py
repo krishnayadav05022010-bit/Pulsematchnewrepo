@@ -12,7 +12,7 @@ from flask import Flask, g, jsonify, render_template, request
 
 app = Flask(__name__)
 BASE = os.path.dirname(os.path.abspath(__file__))
-DB = os.path.join(BASE, "blood.db")
+DB = "/tmp/pulsematch.db" if __import__("os").environ.get("VERCEL") else (os.path.join(BASE, "blood.db"))
 
 # ---------- Locations (states / UTs / cities) ----------
 with open(os.path.join(BASE, "data", "locations.json"), encoding="utf-8") as f:
