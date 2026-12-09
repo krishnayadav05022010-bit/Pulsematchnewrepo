@@ -5,6 +5,7 @@ Run:  pip install flask  &&  python app.py   ->  http://127.0.0.1:5000
 import json
 import math
 import os
+import re
 import sqlite3
 from datetime import date, datetime, timedelta
 
@@ -31,7 +32,8 @@ MSG = {
         "age_weight": "Please enter a valid age and weight.",
         "age_weight_range": "Age or weight looks incorrect.",
         "health_all": "Please answer all health questions.",
-        "donor_ok": "Thank you! You are registered as a donor.",
+        "bad_email": "Please enter a valid email address (or leave it empty).",
+        "donor_ok": "Thank you! You are registered as a donor. Your phone and email stay hidden until you allow a patient to see them.",
         "donor_no": ("Thank you for being honest. For patient safety you are not eligible "
                      "to donate right now (health condition, recent tattoo/surgery, age or "
                      "weight limits), so you won't appear in matches. You can register again "
@@ -47,7 +49,8 @@ MSG = {
         "age_weight": "कृपया सही आयु और वज़न दर्ज करें।",
         "age_weight_range": "आयु या वज़न गलत लग रहा है।",
         "health_all": "कृपया सभी स्वास्थ्य प्रश्नों के उत्तर दें।",
-        "donor_ok": "धन्यवाद! आप दाता के रूप में पंजीकृत हो गए हैं।",
+        "bad_email": "कृपया सही ईमेल लिखें (या खाली छोड़ दें)।",
+        "donor_ok": "धन्यवाद! आप दाता के रूप में पंजीकृत हो गए हैं। जब तक आप अनुमति नहीं देंगे, आपका फ़ोन और ईमेल किसी को नहीं दिखेगा।",
         "donor_no": ("ईमानदारी से बताने के लिए धन्यवाद। मरीज़ों की सुरक्षा के लिए आप अभी रक्तदान के पात्र नहीं हैं "
                      "(स्वास्थ्य स्थिति, हाल का टैटू/सर्जरी, आयु या वज़न सीमा), इसलिए आप मिलान सूची में नहीं दिखेंगे। "
                      "पात्र होने पर आप दोबारा पंजीकरण कर सकते हैं।"),
@@ -107,6 +110,7 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             phone TEXT NOT NULL,
+            email TEXT,
             blood_type TEXT NOT NULL,
             state TEXT,
             city TEXT NOT NULL,
@@ -151,6 +155,7 @@ def init_db():
         ("recent_surgery", "INTEGER NOT NULL DEFAULT 0"),
         ("on_medication", "INTEGER NOT NULL DEFAULT 0"),
         ("available", "INTEGER NOT NULL DEFAULT 1"),
+        ("email", "TEXT"),
     ]:
         if name not in cols:
             db.execute(f"ALTER TABLE donors ADD COLUMN {name} {ddl}")
@@ -196,7 +201,15 @@ def is_eligible(last_donation):
     return date.today() - last >= timedelta(days=DONATION_GAP_DAYS)
 
 
-def find_matches(blood_type, state, city, lat=None, lon=None, limit=50):
+def short_name(full):
+    """Public display name: first name + last initial (full name stays private)."""
+    bits = str(full or "").split()
+    if not bits:
+        return "Donor"
+    return bits[0] + (" " + bits[1][0] + "." if len(bits) > 1 and bits[1] else "")
+
+
+def find_matches(blood_type, state, city, lat=None, lon=None, limit=50, radius_km=None):
     """Rank compatible, eligible, available donors.
     Excluded: disease/condition, tattoo or surgery in last 6 months,
     age outside 18-65, weight under 50 kg.
@@ -225,14 +238,17 @@ def find_matches(blood_type, state, city, lat=None, lon=None, limit=50):
         dist = None
         if None not in (lat, lon, d["lat"], d["lon"]):
             dist = round(haversine_km(lat, lon, d["lat"], d["lon"]), 1)
+            if radius_km and dist > radius_km:
+                continue
             score += max(0, 20 - dist / 5)  # lose 1 point per 5 km
         results.append(
             {
                 "id": d["id"],
-                "name": d["name"],
-                "phone": d["phone"],
+                "name": short_name(d["name"]),
+                # phone / email are NEVER sent here: they are shared only after the donor allows it
                 "blood_type": d["blood_type"],
                 "city": d["city"],
+                "state": d["state"] or "",
                 "distance_km": dist,
                 "exact_match": exact,
                 "recently_tested": tested,
@@ -282,16 +298,19 @@ def add_donor():
         if d.get(k) not in ("yes", "no"):
             return jsonify(error=msg("health_all", lang)), 400
         flags[k] = 1 if d[k] == "yes" else 0
+    email = str(d.get("email", "")).strip().lower()
+    if email and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        return jsonify(error=msg("bad_email", lang)), 400
     not_eligible = has_condition or flags["recent_tattoo"] or flags["recent_surgery"] \
         or not (18 <= age <= 65) or weight < 50
     db = get_db()
     db.execute(
-        "INSERT INTO donors (name, phone, blood_type, state, city, lat, lon, last_donation, "
+        "INSERT INTO donors (name, phone, email, blood_type, state, city, lat, lon, last_donation, "
         "blood_test_date, has_condition, condition_details, age, weight_kg, "
         "recent_tattoo, recent_surgery, on_medication, created_at) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
-            d["name"].strip(), d["phone"].strip(), d["blood_type"], state, city,
+            d["name"].strip(), d["phone"].strip(), email or None, d["blood_type"], state, city,
             _float(d.get("lat")), _float(d.get("lon")),
             d.get("last_donation") or None, d.get("blood_test_date") or None,
             has_condition, details, age, weight,
@@ -316,6 +335,8 @@ def add_request():
     if d["blood_type"] not in BLOOD_TYPES:
         return jsonify(error=msg("bad_blood", lang)), 400
     lat, lon = _float(d.get("lat")), _float(d.get("lon"))
+    hours = _float(d.get("hours"))
+    radius_km = _float(d.get("radius_km"))
     db = get_db()
     db.execute(
         "INSERT INTO requests (patient_name, contact_phone, blood_type, units, hospital, state, city, lat, lon, urgency, created_at) "
@@ -327,8 +348,20 @@ def add_request():
         ),
     )
     db.commit()
-    matches = find_matches(d["blood_type"], state, city, lat, lon)
-    return jsonify(matches=matches, count=len(matches)), 201
+    matches = find_matches(d["blood_type"], state, city, lat, lon, radius_km=radius_km)
+    # consent flow (PulseMatch Plus): lets the patient ask a donor to share contact details
+    request_id = secret = None
+    try:
+        from plus import create_request as _plus_create
+        request_id, secret = _plus_create({
+            "patient_name": d["patient_name"], "patient_phone": d["contact_phone"],
+            "blood_type": d["blood_type"], "hours": hours or 24, "radius_km": radius_km or 25,
+            "state": STATE_BY_CODE[state]["en"], "city": city, "lat": lat, "lon": lon,
+            "note": d.get("hospital", ""),
+        })
+    except Exception as e:  # matching still works; only the contact request is unavailable
+        print("PulseMatch Plus: consent request not created:", e)
+    return jsonify(matches=matches, count=len(matches), request_id=request_id, secret=secret), 201
 
 
 @app.get("/api/stats")
@@ -359,6 +392,14 @@ def index():
 
 
 init_db()  # runs on import so gunicorn also creates the tables
+
+
+# --- PulseMatch Plus (hospitals/blood banks, urgency range, donor consent) ---
+try:
+    from plus import init_plus
+    init_plus(app, DB)
+except Exception as _plus_err:  # never block the main app
+    print('PulseMatch Plus not loaded:', _plus_err)
 
 if __name__ == "__main__":
     app.run(debug=True)
