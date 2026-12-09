@@ -20,7 +20,14 @@ const I18N = {
     res_title: "{n} potential donor(s)", res_none: "No matching donors yet. Please contact your nearest blood bank.",
     exact: "Exact type match", compatible: "Compatible type", tested: "Recently tested ✓",
     med_check: "Confirm medication with blood bank", call: "Call", net_error: "Network error. Please try again.",
-    lang_en: "English", lang_hi: "हिन्दी"
+    lang_en: "English", lang_hi: "हिन्दी",
+    tab_banks: "🏥 Hospitals & Blood Banks",
+    r_hours: "Blood needed within", r_km: "Search donors within", hours_u: "hours", km_u: "km",
+    r_privacy: "Donor phone and email are never shown here. Ask a donor to share contact; it appears only after the donor allows it.",
+    d_email: "Email (optional — we use it only to tell you when someone needs your blood)",
+    d_privacy: "Your phone and email stay hidden. A patient sees them only after you allow that patient's request.",
+    d_inbox: "Donor inbox: see who asked for you →",
+    find_banks: "Find hospitals & blood banks near me"
   },
   hi: {
     title: "पल्समैच", subtitle: "संगत रक्तदाताओं को तुरंत खोजें",
@@ -42,6 +49,13 @@ const I18N = {
     res_title: "{n} संभावित दाता", res_none: "अभी कोई मेल खाने वाला दाता नहीं मिला। कृपया अपने नज़दीकी ब्लड बैंक से संपर्क करें।",
     exact: "सटीक रक्त समूह मेल", compatible: "संगत रक्त समूह", tested: "हाल ही में जाँच ✓",
     med_check: "दवा के बारे में ब्लड बैंक से पुष्टि करें", call: "कॉल करें", net_error: "नेटवर्क त्रुटि। कृपया दोबारा प्रयास करें।",
-    lang_en: "English", lang_hi: "हिन्दी"
+    lang_en: "English", lang_hi: "हिन्दी",
+    tab_banks: "🏥 अस्पताल और ब्लड बैंक",
+    r_hours: "रक्त कितने घंटे में चाहिए", r_km: "दाता कितने किमी के अंदर", hours_u: "घंटे", km_u: "किमी",
+    r_privacy: "दाता का फ़ोन और ईमेल यहाँ कभी नहीं दिखता। दाता से संपर्क साझा करने को कहें; दाता की अनुमति के बाद ही वह दिखेगा।",
+    d_email: "ईमेल (वैकल्पिक — किसी को आपके रक्त की ज़रूरत हो तो सूचना देने के लिए)",
+    d_privacy: "आपका फ़ोन और ईमेल छिपा रहता है। मरीज़ को वह तभी दिखता है जब आप उसका अनुरोध स्वीकार करें।",
+    d_inbox: "दाता इनबॉक्स: देखें किसने आपसे अनुरोध किया →",
+    find_banks: "मेरे पास के अस्पताल और ब्लड बैंक खोजें"
   }
 };

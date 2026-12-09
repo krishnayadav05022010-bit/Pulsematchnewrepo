@@ -60,6 +60,11 @@
     }
   };
 
+  S.en.kind = "Show"; S.en.allKinds = "Hospitals & blood banks"; S.en.onlyHosp = "Hospitals only"; S.en.onlyBank = "Blood banks only";
+  S.en.osm = "Map data - call to confirm"; S.en.useLocHint = "Tap \u201CUse my location\u201D to see places and distance near you.";
+  S.hi.kind = "\u0926\u093F\u0916\u093E\u090F\u0901"; S.hi.allKinds = "\u0905\u0938\u094D\u092A\u0924\u093E\u0932 \u0914\u0930 \u092C\u094D\u0932\u0921 \u092C\u0948\u0902\u0915"; S.hi.onlyHosp = "\u0938\u093F\u0930\u094D\u092B\u093C \u0905\u0938\u094D\u092A\u0924\u093E\u0932"; S.hi.onlyBank = "\u0938\u093F\u0930\u094D\u092B\u093C \u092C\u094D\u0932\u0921 \u092C\u0948\u0902\u0915";
+  S.hi.osm = "\u092E\u0948\u092A \u0921\u0947\u091F\u093E - \u0915\u0949\u0932 \u0915\u0930\u0915\u0947 \u092A\u0915\u094D\u0915\u093E \u0915\u0930\u0947\u0902"; S.hi.useLocHint = "\u0905\u092A\u0928\u0947 \u092A\u093E\u0938 \u0915\u0940 \u091C\u0917\u0939 \u0914\u0930 \u0926\u0942\u0930\u0940 \u0926\u0947\u0916\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u201C\u092E\u0947\u0930\u0940 \u0932\u094B\u0915\u0947\u0936\u0928 \u0932\u0947\u0902\u201D \u0926\u092C\u093E\u090F\u0901\u0964";
+
   var DEVA = /[\u0900-\u097F]/;
   var forcedLang = null;
   function lang() {
@@ -123,6 +128,7 @@
     var kmSel = select(KMS.map(function (k) { return { v: k, l: k + " " + t("kmU") }; }));
     kmSel.value = "50";
     var citySel = select([{ v: "", l: t("allCities") }]);
+    var kindSel = select([{ v: "", l: t("allKinds") }, { v: "blood_bank", l: t("onlyBank") }, { v: "hospital", l: t("onlyHosp") }]);
     var status = h("div", { class: "pm-msg" });
     var list = h("div", { class: "pm-list" });
 
@@ -130,6 +136,7 @@
       list.textContent = ""; list.appendChild(h("p", { class: "pm-msg", text: t("loading") }));
       var qs = [];
       if (bloodSel.value) qs.push("blood=" + encodeURIComponent(bloodSel.value));
+      if (kindSel.value) qs.push("type=" + kindSel.value);
       if (loc.lat != null) { qs.push("lat=" + loc.lat, "lon=" + loc.lon, "radius=" + kmSel.value); }
       else if (citySel.value) qs.push("city=" + encodeURIComponent(citySel.value));
       api("facilities?" + qs.join("&")).then(function (r) {
@@ -140,7 +147,8 @@
     }
     var locBtn = h("button", { type: "button", class: "pm-btn pm-ghost pm-full", text: t("useLoc"), onclick: function () { getLocation(run, status); } });
     var go = h("button", { type: "button", class: "pm-btn pm-full", text: t("find"), onclick: run });
-    root.appendChild(h("div", { class: "pm-row" }, field(t("blood"), bloodSel), field(t("range"), kmSel), field(t("city"), citySel)));
+    root.appendChild(h("div", { class: "pm-row" }, field(t("kind"), kindSel), field(t("blood"), bloodSel)));
+    root.appendChild(h("div", { class: "pm-row" }, field(t("range"), kmSel), field(t("city"), citySel)));
     root.appendChild(h("div", { class: "pm-row" }, h("div", { class: "pm-field" }, locBtn), h("div", { class: "pm-field" }, go)));
     root.appendChild(status);
     root.appendChild(list);
@@ -148,6 +156,7 @@
     api("cities").then(function (cs) {
       (cs || []).forEach(function (c) { citySel.appendChild(h("option", { value: c.city, text: c.city + (c.state ? ", " + c.state : "") })); });
     });
+    if (loc.lat != null) msg(status, t("locOn")); else msg(status, t("useLocHint"));
     run();
     return root;
   }
@@ -157,6 +166,7 @@
       h("span", { class: "pm-chip", text: f.type === "blood_bank" ? t("bank") : t("hospital") }),
       h("span", { class: "pm-chip " + (f.verified ? "pm-ok" : "pm-warn"), text: f.verified ? t("verified") : t("unverified") }));
     if (f.open_24x7) chips.appendChild(h("span", { class: "pm-chip", text: t("open24") }));
+    if (f.source === "osm") chips.appendChild(h("span", { class: "pm-chip", text: t("osm") }));
     var card = h("div", { class: "pm-item" }, h("h4", { text: f.name }));
     card.appendChild(chips);
     card.appendChild(h("div", { class: "pm-meta", text: [f.address, f.city, f.state].filter(Boolean).join(", ") }));
@@ -212,6 +222,7 @@
         });
       });
       var item = h("div", { class: "pm-item" }, h("h4", { text: d.name }), chips);
+      if (d.tag) item.appendChild(h("div", { class: "pm-meta", text: d.tag }));
       if (d.last_donation) item.appendChild(h("div", { class: "pm-meta", text: t("lastDon") + ": " + d.last_donation }));
       item.appendChild(h("div", { class: "pm-actions" }, btn));
       item.appendChild(area);
@@ -242,7 +253,8 @@
     wrap.appendChild(card);
     box.appendChild(wrap);
     refresh();
-    var timer = setInterval(function () { if (!document.body.contains(box)) clearInterval(timer); else refresh(); }, 20000);
+    if (box._pmTimer) clearInterval(box._pmTimer);
+    var timer = box._pmTimer = setInterval(function () { if (!document.body.contains(box)) clearInterval(timer); else refresh(); }, 20000);
   }
 
   function submitRequest(data, box, statusEl, btn) {
@@ -364,6 +376,8 @@
     var sub = document.getElementById("pm-subtitle");
     var home = document.getElementById("pm-home");
     var active = 0;
+    var qtab = (location.search.match(/[?&]tab=([a-z]+)/) || [])[1];
+    if (qtab === "blood") active = 1; else if (qtab === "inbox") active = 2;
     var respondTok = (location.pathname.match(/\/plus\/respond\/([^\/?#]+)/) || [])[1];
 
     function render() {
@@ -522,8 +536,20 @@
     }, false);
   }
 
+  // Used by the main page (templates/index.html), which now has the third tab built in.
+  window.PMPlus = {
+    t: t,
+    setLang: function (l) { if (l === "en" || l === "hi") forcedLang = l; },
+    setLocation: function (la, lo) { loc.lat = la; loc.lon = lo; },
+    mountFacilities: function (el) { el.textContent = ""; el.appendChild(facilitiesView()); },
+    showDonors: function (box, info, donors) { donorResults(box, info, donors); },
+    resumeRequest: function () { return store.get(); },
+    saveRequest: function (info) { store.set(info); }
+  };
+
   function boot() {
     if (document.getElementById("pm-main")) mountStandalone();
+    else if (document.body.hasAttribute("data-pm-native")) return;
     else mountMain();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();

@@ -10,6 +10,7 @@ const loc = { r: {}, d: {} };
 let STATES = [];
 const CITY_CACHE = {};
 let lastMatches = null;
+let lastInfo = null;
 
 // ---------- language ----------
 function applyLang() {
@@ -20,10 +21,24 @@ function applyLang() {
   $("lang_en").classList.toggle("on", LANG === "en");
   $("lang_hi").classList.toggle("on", LANG === "hi");
   ["r", "d"].forEach((p) => { fillStates(p); fillCities(p); });
+  fillRanges();
+  if (window.PMPlus) PMPlus.setLang(LANG);
+  if (!$("p3").classList.contains("hide") && window.PMPlus) PMPlus.mountFacilities($("p3"));
   renderResults();
+}
+function fillRanges() {
+  const fill = (id, vals, unit, def) => {
+    const sel = $(id), keep = sel.value || String(def);
+    sel.innerHTML = "";
+    vals.forEach((v) => sel.append(opt(String(v), v + " " + T(unit))));
+    sel.value = keep;
+  };
+  fill("r_hours", [2, 4, 6, 12, 24, 48, 72], "hours_u", 6);
+  fill("r_km", [5, 10, 25, 50, 100, 250], "km_u", 25);
 }
 function setLang(l) {
   LANG = l;
+  if (window.PMPlus) PMPlus.setLang(l);
   try { localStorage.setItem("pm_lang", l); } catch (e) {}
   applyLang();
 }
@@ -74,15 +89,25 @@ const getCity = (p) => ($(p + "_city").value === "__other__" ? $(p + "_city_othe
 function tab(n) {
   $("p1").classList.toggle("hide", n != 1);
   $("p2").classList.toggle("hide", n != 2);
+  $("p3").classList.toggle("hide", n != 3);
   $("t1").classList.toggle("on", n == 1);
   $("t2").classList.toggle("on", n == 2);
-  lastMatches = null; $("results").innerHTML = "";
+  $("t3").classList.toggle("on", n == 3);
+  lastMatches = null; lastInfo = null;
+  const box = $("results");
+  if (box._pmTimer) { clearInterval(box._pmTimer); box._pmTimer = null; }
+  box.innerHTML = "";
+  if (n == 3 && window.PMPlus) PMPlus.mountFacilities($("p3"));
+  else if (n == 3) $("p3").textContent = T("net_error");
 }
 function geo(k) {
   const out = $(k + "_geo");
   if (!navigator.geolocation) { out.textContent = T("loc_fail"); return; }
   navigator.geolocation.getCurrentPosition(
-    (p) => { loc[k] = { lat: p.coords.latitude, lon: p.coords.longitude }; out.textContent = T("loc_ok"); },
+    (p) => {
+      loc[k] = { lat: p.coords.latitude, lon: p.coords.longitude }; out.textContent = T("loc_ok");
+      if (k === "r" && window.PMPlus) PMPlus.setLocation(p.coords.latitude, p.coords.longitude);
+    },
     () => { out.textContent = T("loc_fail"); }
   );
 }
@@ -101,7 +126,7 @@ async function post(url, body) {
 
 async function register() {
   const { ok, data } = await post("/api/donors", {
-    name: $("d_name").value, phone: $("d_phone").value, blood_type: $("d_bt").value,
+    name: $("d_name").value, phone: $("d_phone").value, email: $("d_email").value, blood_type: $("d_bt").value,
     state: $("d_state").value, city: getCity("d"), last_donation: $("d_last").value,
     blood_test_date: $("d_test").value, has_condition: $("d_cond").value,
     condition_details: $("d_cdet").value, age: $("d_age").value, weight_kg: $("d_wt").value,
@@ -113,34 +138,34 @@ async function request_blood() {
   const { ok, data } = await post("/api/requests", {
     patient_name: $("r_name").value, contact_phone: $("r_phone").value, blood_type: $("r_bt").value,
     units: $("r_units").value, hospital: $("r_hosp").value, state: $("r_state").value,
-    city: getCity("r"), ...loc.r });
+    city: getCity("r"), hours: $("r_hours").value, radius_km: $("r_km").value, ...loc.r });
   if (!ok) { show("r_msg", data.error, true); return; }
   $("r_msg").innerHTML = "";
   lastMatches = data.matches;
+  lastInfo = { request_id: data.request_id, secret: data.secret, blood_type: $("r_bt").value };
+  if (window.PMPlus && data.request_id) PMPlus.saveRequest(lastInfo);
   renderResults();
 }
+const stateName = (code) => { const x = STATES.find((s) => s.code === code); return x ? (x[LANG] || x.en) : (code || ""); };
 function renderResults() {
   const box = $("results"); box.innerHTML = "";
   if (lastMatches === null) return;
   if (!lastMatches.length) {
-    const c = document.createElement("div"); c.className = "card"; c.textContent = T("res_none"); box.append(c); return;
+    const c = document.createElement("div"); c.className = "card";
+    c.textContent = T("res_none"); box.append(c);
+    const b = document.createElement("button"); b.className = "go alt";
+    b.textContent = T("find_banks"); b.onclick = () => tab(3); c.append(b);
+    return;
   }
-  const h = document.createElement("h3"); h.textContent = T("res_title", { n: lastMatches.length }); box.append(h);
-  lastMatches.forEach((m) => {
-    const c = document.createElement("div"); c.className = "card match";
-    const info = document.createElement("div");
-    const n = document.createElement("strong"); n.textContent = m.name;
-    const s = document.createElement("div"); const sm = document.createElement("small");
-    sm.textContent = m.city + (m.distance_km != null ? " · " + m.distance_km + " km" : ""); s.append(sm);
-    const t = document.createElement("div"); t.className = "tag";
-    t.textContent = (m.exact_match ? T("exact") : T("compatible")) +
-      (m.recently_tested ? " · " + T("tested") : "") + (m.needs_medical_check ? " · " + T("med_check") : "");
-    info.append(n, s, t);
-    const b = document.createElement("span"); b.className = "badge"; b.textContent = m.blood_type;
-    const a = document.createElement("a"); a.className = "call";
-    a.href = "tel:" + m.phone.replace(/[^+\d]/g, ""); a.textContent = T("call");
-    c.append(info, b, a); box.append(c);
-  });
+  // Donor phone / email are NOT in the data any more. Contact is shared only after the donor allows it.
+  const donors = lastMatches.map((m) => ({
+    id: m.id, name: m.name, blood: m.blood_type, city: m.city, state: stateName(m.state),
+    distance_km: m.distance_km, last_donation: "",
+    tag: (m.exact_match ? T("exact") : T("compatible")) +
+      (m.recently_tested ? " · " + T("tested") : "") + (m.needs_medical_check ? " · " + T("med_check") : ""),
+  }));
+  if (window.PMPlus && lastInfo) { PMPlus.showDonors(box, lastInfo, donors); return; }
+  const c = document.createElement("div"); c.className = "card"; c.textContent = T("net_error"); box.append(c);
 }
 
 // ---------- start ----------

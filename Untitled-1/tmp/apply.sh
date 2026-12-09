@@ -1,0 +1,1 @@
+wc -l /tmp/apply.sh; bash /tmp/apply.sh; echo "exit code: $?"; git log --oneline -3

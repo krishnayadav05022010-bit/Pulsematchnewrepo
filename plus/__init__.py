@@ -8,6 +8,7 @@ Adds:
 Safe by design: init_plus() never raises, so a problem here can never stop the main app.
 """
 import csv
+import json
 import math
 import os
 import re
@@ -15,7 +16,10 @@ import secrets
 import smtplib
 import sqlite3
 import threading
-from datetime import datetime
+import time
+import urllib.parse
+import urllib.request
+from datetime import date, datetime
 from email.message import EmailMessage
 
 from flask import Blueprint, jsonify, request, send_from_directory
@@ -47,6 +51,26 @@ def norm_blood(v):
     s = s.replace("\u2212", "-").replace("POSITIVE", "+").replace("NEGATIVE", "-")
     s = s.replace("VE", "")
     return s if s in COMPAT else ""
+
+
+_STATE_KEYS = {}
+
+
+def _load_state_keys():
+    try:
+        path = os.path.join(os.path.dirname(HERE), "data", "locations.json")
+        with open(path, encoding="utf-8") as f:
+            for st in json.load(f):
+                for k in (st.get("code"), st.get("en"), st.get("hi")):
+                    if k:
+                        _STATE_KEYS[str(k).strip().lower()] = st["code"]
+    except Exception as e:
+        print("PulseMatch Plus: could not read locations.json:", e)
+
+
+def state_key(v):
+    s = str(v or "").strip().lower()
+    return _STATE_KEYS.get(s, s)
 
 
 def digits(v):
@@ -161,6 +185,12 @@ def donor_meta(c):
                 "last": _pick(low, ["last_donation", "last_donation_date", "last_donated", "lastdonation"]),
                 "lat": _pick(low, ["lat", "latitude"]),
                 "lon": _pick(low, ["lon", "lng", "longitude"]),
+                "cond": _pick(low, ["has_condition"]),
+                "tattoo": _pick(low, ["recent_tattoo"]),
+                "surgery": _pick(low, ["recent_surgery"]),
+                "age": _pick(low, ["age"]),
+                "weight": _pick(low, ["weight_kg", "weight"]),
+                "avail": _pick(low, ["available"]),
             }
     return best
 
@@ -171,7 +201,7 @@ def q(col):
 
 def donor_select(m):
     parts = ["rowid AS _id", "%s AS _phone" % q(m["phone"]), "%s AS _blood" % q(m["blood"])]
-    for key in ("name", "email", "state", "city", "last", "lat", "lon"):
+    for key in ("name", "email", "state", "city", "last", "lat", "lon", "cond", "tattoo", "surgery", "age", "weight", "avail"):
         parts.append("%s AS _%s" % (q(m[key]), key) if m[key] else "NULL AS _%s" % key)
     return "SELECT %s FROM %s" % (", ".join(parts), q(m["table"]))
 
@@ -191,6 +221,28 @@ def public_donor(r, dist=None):
     }
 
 
+def donor_ok(r):
+    """Same safety rules as the main matcher: no condition / recent tattoo / recent surgery,
+    age 18-65, weight >= 50 kg, available, and 90 days since the last donation."""
+    if r["_cond"] or r["_tattoo"] or r["_surgery"]:
+        return False
+    if r["_avail"] is not None and not r["_avail"]:
+        return False
+    age, wt = fnum(r["_age"]), fnum(r["_weight"])
+    if age is not None and not (18 <= age <= 65):
+        return False
+    if wt is not None and wt < 50:
+        return False
+    last = str(r["_last"] or "").strip()
+    if last:
+        try:
+            if (date.today() - datetime.strptime(last[:10], "%Y-%m-%d").date()).days < 90:
+                return False
+        except ValueError:
+            pass
+    return True
+
+
 def match_donors(c, req):
     m = donor_meta(c)
     if not m:
@@ -198,7 +250,7 @@ def match_donors(c, req):
     ok = set(COMPAT.get(req["blood_type"], []))
     out = []
     for r in c.execute(donor_select(m)):
-        if norm_blood(r["_blood"]) not in ok:
+        if norm_blood(r["_blood"]) not in ok or not donor_ok(r):
             continue
         dist = None
         la, lo = fnum(r["_lat"]), fnum(r["_lon"])
@@ -207,7 +259,7 @@ def match_donors(c, req):
             if req["radius_km"] and dist > req["radius_km"]:
                 continue
         same_city = bool(req["city"]) and str(r["_city"] or "").strip().lower() == req["city"].strip().lower()
-        same_state = bool(req["state"]) and str(r["_state"] or "").strip().lower() == req["state"].strip().lower()
+        same_state = bool(req["state"]) and state_key(r["_state"]) == state_key(req["state"])
         if dist is None and (req["city"] or req["state"]) and not (same_city or same_state):
             continue
         rank = (0 if same_city else 1 if same_state else 2, dist if dist is not None else 9999, 0 if norm_blood(r["_blood"]) == req["blood_type"] else 1)
@@ -229,6 +281,85 @@ def get_donor(c, did):
         return None, None
     r = c.execute(donor_select(m) + " WHERE rowid=?", (did,)).fetchone()
     return r, m
+
+
+# ----------------------------------------------- live nearby places (OpenStreetMap)
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+_osm_cache = {}
+
+
+def _osm_item(el, lat, lon):
+    tags = el.get("tags") or {}
+    name = (tags.get("name:en") or tags.get("name") or "").strip()
+    la = el.get("lat", (el.get("center") or {}).get("lat"))
+    lo = el.get("lon", (el.get("center") or {}).get("lon"))
+    if not name or la is None or lo is None:
+        return None
+    is_bank = tags.get("healthcare") in ("blood_bank", "blood_donation") or tags.get("amenity") == "blood_bank"
+    addr = ", ".join(
+        x for x in (
+            tags.get("addr:housename"), tags.get("addr:street") or tags.get("addr:place"),
+            tags.get("addr:suburb"), tags.get("addr:city") or tags.get("addr:district"),
+        ) if x
+    )
+    return {
+        "name": name,
+        "type": "blood_bank" if is_bank else "hospital",
+        "state": (tags.get("addr:state") or "").strip(),
+        "city": (tags.get("addr:city") or tags.get("addr:district") or "").strip(),
+        "address": addr,
+        "lat": float(la),
+        "lon": float(lo),
+        "phone": (tags.get("phone") or tags.get("contact:phone") or "").split(";")[0].strip(),
+        "open_24x7": (tags.get("opening_hours") or "").strip() == "24/7",
+        "blood": [],
+        "verified": False,
+        "last_checked": "",
+        "source": "osm",
+    }
+
+
+def osm_nearby(lat, lon, radius_km):
+    """Hospitals and blood banks around a point, from OpenStreetMap. Never raises; returns [] on any problem."""
+    try:
+        rkm = max(1, min(60, int(radius_km or 25)))
+        key = (round(lat, 2), round(lon, 2), rkm)
+        hit = _osm_cache.get(key)
+        if hit and time.time() - hit[0] < 600:
+            return hit[1]
+        around = "(around:%d,%.2f,%.2f)" % (rkm * 1000, key[0], key[1])
+        q = (
+            "[out:json][timeout:10];("
+            'nwr["amenity"="hospital"]%s;nwr["healthcare"="blood_bank"]%s;'
+            'nwr["healthcare"="blood_donation"]%s;nwr["amenity"="blood_bank"]%s;'
+            ");out center tags 80;" % (around, around, around, around)
+        )
+        data = None
+        for url in OVERPASS:
+            try:
+                req = urllib.request.Request(
+                    url, data=("data=" + urllib.parse.quote(q)).encode(),
+                    headers={"User-Agent": "PulseMatch/1.0 (blood donor matcher)", "Content-Type": "application/x-www-form-urlencoded"},
+                )
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    data = json.loads(r.read().decode("utf-8"))
+                break
+            except Exception as e:
+                print("PulseMatch Plus: overpass failed:", url, e)
+        if data is None:
+            return []
+        out = []
+        for el in data.get("elements", []):
+            it = _osm_item(el, lat, lon)
+            if it:
+                out.append(it)
+        _osm_cache[key] = (time.time(), out)
+        if len(_osm_cache) > 200:
+            _osm_cache.pop(next(iter(_osm_cache)))
+        return out
+    except Exception as e:
+        print("PulseMatch Plus: nearby lookup failed:", e)
+        return []
 
 
 # ------------------------------------------------------------- email (optional)
@@ -285,14 +416,19 @@ def api_facilities():
     city = (request.args.get("city") or "").strip().lower()
     blood = norm_blood(request.args.get("blood"))
     kind = (request.args.get("type") or "").strip().lower()
+    have_pos = lat is not None and lon is not None
+    pool = list(_state["facilities"])
+    if have_pos:  # add real places around the user (OpenStreetMap), skipping ones already in our list
+        known = {f["name"].strip().lower() for f in pool}
+        pool += [o for o in osm_nearby(lat, lon, radius or 25) if o["name"].strip().lower() not in known]
     res = []
-    for f in _state["facilities"]:
+    for f in pool:
         if kind in ("hospital", "blood_bank") and f["type"] != kind:
             continue
         if blood and f["blood"] and blood not in f["blood"]:
             continue
         d = None
-        if lat is not None and lon is not None and f["lat"] is not None and f["lon"] is not None:
+        if have_pos and f["lat"] is not None and f["lon"] is not None:
             d = haversine(lat, lon, f["lat"], f["lon"])
             if radius and d > radius:
                 continue
@@ -303,20 +439,19 @@ def api_facilities():
         item["blood_known"] = bool(f["blood"])
         res.append(item)
     res.sort(key=lambda x: (x["distance_km"] is None, x["distance_km"] or 0, x["name"]))
-    return jsonify({"ok": True, "count": len(res), "items": res[:30]})
+    return jsonify({"ok": True, "count": len(res), "items": res[:40]})
 
 
-@bp.route("/plus/api/request", methods=["POST"])
-def api_request():
-    d = request.get_json(silent=True) or {}
+def _create_request(d):
+    """Save a patient request. Returns (request_id, secret, record)."""
     bt = norm_blood(d.get("blood_type"))
     if not bt:
-        return err("Choose a valid blood type.")
+        raise ValueError("Choose a valid blood type.")
     try:
         hours = max(1, min(720, int(float(d.get("hours") or 24))))
         radius = max(1, min(3000, int(float(d.get("radius_km") or 25))))
     except ValueError:
-        return err("Hours and range must be numbers.")
+        raise ValueError("Hours and range must be numbers.")
     rec = {
         "secret": secrets.token_urlsafe(16),
         "patient_name": str(d.get("patient_name") or "")[:80],
@@ -331,28 +466,44 @@ def api_request():
         "note": str(d.get("note") or "")[:200],
         "created_at": datetime.utcnow().isoformat(timespec="seconds"),
     }
+    ensure_tables()
+    with _lock:
+        c = conn()
+        try:
+            cur = c.execute(
+                "INSERT INTO plus_requests(secret,patient_name,patient_phone,blood_type,hours,radius_km,state,city,lat,lon,note,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                tuple(rec[k] for k in ("secret", "patient_name", "patient_phone", "blood_type", "hours", "radius_km", "state", "city", "lat", "lon", "note", "created_at")),
+            )
+            c.commit()
+            rid = cur.lastrowid
+        finally:
+            c.close()
+    rec["id"] = rid
+    return rid, rec["secret"], rec
+
+
+def create_request(d):
+    """Used by the main page: returns (request_id, secret)."""
+    rid, secret, _ = _create_request(d)
+    return rid, secret
+
+
+@bp.route("/plus/api/request", methods=["POST"])
+def api_request():
+    d = request.get_json(silent=True) or {}
     try:
-        ensure_tables()
-        with _lock:
-            c = conn()
-            try:
-                cur = c.execute(
-                    "INSERT INTO plus_requests(secret,patient_name,patient_phone,blood_type,hours,radius_km,state,city,lat,lon,note,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                    tuple(rec[k] for k in ("secret", "patient_name", "patient_phone", "blood_type", "hours", "radius_km", "state", "city", "lat", "lon", "note", "created_at")),
-                )
-                c.commit()
-                rid = cur.lastrowid
-            finally:
-                c.close()
+        rid, secret, rec = _create_request(d)
         c = conn()
         try:
             donors, found_table = match_donors(c, rec)
         finally:
             c.close()
+    except ValueError as e:
+        return err(str(e))
     except Exception as e:
         print("PulseMatch Plus request error:", e)
         return err("Could not save the request right now. Please try again.", 503)
-    return jsonify({"ok": True, "request_id": rid, "secret": rec["secret"], "donors": donors, "donor_table_found": found_table})
+    return jsonify({"ok": True, "request_id": rid, "secret": secret, "donors": donors, "donor_table_found": found_table})
 
 
 @bp.route("/plus/api/donors")
@@ -545,6 +696,7 @@ def init_plus(app, db_path):
     try:
         _state["db"] = db_path
         load_facilities()
+        _load_state_keys()
         try:
             ensure_tables()
         except Exception as e:
@@ -563,7 +715,7 @@ def init_plus(app, db_path):
                         and not resp.direct_passthrough
                     ):
                         body = resp.get_data(as_text=True)
-                        if "/plus/static/plus.js" not in body and "</body>" in body:
+                        if "/plus/static/plus.js" not in body and "data-pm-native" not in body and "</body>" in body:
                             head, _, tail = body.rpartition("</body>")
                             resp.set_data(head + INJECT + "</body>" + tail)
                 except Exception:
