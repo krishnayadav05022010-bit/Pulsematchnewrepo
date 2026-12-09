@@ -360,13 +360,5 @@ def index():
 
 init_db()  # runs on import so gunicorn also creates the tables
 
-
-# --- PulseMatch Plus (hospitals/blood banks, urgency range, donor consent) ---
-try:
-    from plus import init_plus
-    init_plus(app, DB)
-except Exception as _plus_err:  # never block the main app
-    print('PulseMatch Plus not loaded:', _plus_err)
-
 if __name__ == "__main__":
     app.run(debug=True)
