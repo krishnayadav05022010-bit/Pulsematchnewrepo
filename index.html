@@ -2,7 +2,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PulseMatch</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head><body>
+<link rel="stylesheet" href="/plus/static/plus.css?v=2">
+</head><body data-pm-native>
 <header>
  <h1>🩸 <span data-i18n="title"></span></h1><p data-i18n="subtitle"></p>
  <div class="lang">
@@ -14,6 +15,7 @@
  <div class="tabs">
   <button id="t1" class="on" onclick="tab(1)" data-i18n="tab_need"></button>
   <button id="t2" onclick="tab(2)" data-i18n="tab_donate"></button>
+  <button id="t3" class="wide" onclick="tab(3)" data-i18n="tab_banks"></button>
  </div>
 
  <section id="p1" class="card">
@@ -27,8 +29,13 @@
   <label data-i18n="f_state"></label><select id="r_state" onchange="onStateChange('r')"></select>
   <label data-i18n="f_city"></label><select id="r_city" onchange="onCityChange('r')"></select>
   <div id="r_city_other_box" class="hide"><label data-i18n="f_city_other"></label><input id="r_city_other"></div>
+  <div class="row">
+   <div><label data-i18n="r_hours"></label><select id="r_hours"></select></div>
+   <div><label data-i18n="r_km"></label><select id="r_km"></select></div>
+  </div>
   <button class="ghost" onclick="geo('r')" data-i18n="btn_loc"></button>
   <small id="r_geo"></small>
+  <small class="note" data-i18n="r_privacy"></small>
   <button class="go" onclick="request_blood()" data-i18n="btn_find"></button>
   <div id="r_msg"></div>
  </section>
@@ -36,6 +43,8 @@
  <section id="p2" class="card hide">
   <label data-i18n="d_name"></label><input id="d_name">
   <label data-i18n="d_phone"></label><input id="d_phone" type="tel" inputmode="tel">
+  <label data-i18n="d_email"></label><input id="d_email" type="email" inputmode="email" autocomplete="email">
+  <small class="note" data-i18n="d_privacy"></small>
   <label data-i18n="d_bt"></label><select id="d_bt">{% for b in types %}<option>{{b}}</option>{% endfor %}</select>
   <label data-i18n="f_state"></label><select id="d_state" onchange="onStateChange('d')"></select>
   <label data-i18n="f_city"></label><select id="d_city" onchange="onCityChange('d')"></select>
@@ -60,10 +69,14 @@
   <small id="d_geo"></small>
   <button class="go" onclick="register()" data-i18n="btn_register"></button>
   <div id="d_msg"></div>
+  <a class="inbox-link" href="/plus?tab=inbox" data-i18n="d_inbox"></a>
  </section>
+
+ <section id="p3" class="pm-wrap hide"></section>
 
  <div id="results"></div>
 </main>
+<script src="/plus/static/plus.js?v=2"></script>
 <script src="{{ url_for('static', filename='i18n.js') }}"></script>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body></html>

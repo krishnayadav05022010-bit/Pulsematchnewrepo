@@ -22,3 +22,15 @@ Without them, donors see requests under `/plus` > Donor inbox.
 
 ## Remember
 On Vercel the SQLite file lives in `/tmp` and resets. Requests and consent answers are not permanent until you move to a hosted database.
+
+## Update: third tab built into the main page + donor privacy fixed
+- The home page now has a real third tab, **Hospitals & Blood Banks** (no more floating button).
+  With "Use my location" it lists nearby hospitals and blood banks with distance, address, call and directions.
+  Places come from `plus/data/facilities.csv` plus live OpenStreetMap data (marked "Map data - call to confirm").
+  If the map service is unreachable, the CSV list still works.
+- The main "I need blood" results no longer contain donor phone/email at all. The patient taps
+  **Ask donor to share contact**. Phone and email appear only after the donor taps **Allow**
+  (email link, or Donor inbox at `/plus?tab=inbox`). Donors only appear as "First name + initial".
+- Donors can add an optional email when registering (needed for the email notification).
+- "Blood needed within" and "Search donors within" are now on the main form.
+- The Plus matcher also applies the health rules (condition, tattoo, surgery, age, weight, 90-day gap).

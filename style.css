@@ -7,7 +7,7 @@ header h1{margin:0;font-size:1.4rem} header p{margin:4px 0 0;opacity:.9;font-siz
 .lang button{padding:6px 14px;border:1px solid #fff;background:transparent;color:#fff;border-radius:16px;cursor:pointer;min-height:36px}
 .lang button.on{background:#fff;color:var(--red);font-weight:700}
 main{max-width:640px;margin:auto;padding:12px}
-.tabs{display:flex;gap:8px;margin:12px 0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .tabs button{flex:1;padding:12px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;font-weight:600;cursor:pointer;min-height:48px}
 .tabs button.on{background:var(--red);color:#fff;border-color:var(--red)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}
@@ -22,3 +22,8 @@ input,select{width:100%;padding:10px;min-height:44px;border:1px solid var(--line
 .call{background:#2e7d32;color:#fff;padding:10px 14px;border-radius:6px;text-decoration:none;font-weight:600}
 .msg{padding:10px;border-radius:6px;margin-top:12px;background:#e8f5e9;color:#1b5e20}
 .err{background:#ffebee;color:#b71c1c} .hide{display:none} small{color:var(--muted)}
+
+.tabs button.wide{flex:1 1 100%}
+small.note{display:block;margin-top:8px;line-height:1.4}
+.inbox-link{display:block;margin-top:14px;color:var(--red);font-weight:600;text-decoration:none}
+.go.alt{background:#fff;color:var(--red);border:1px solid var(--red)}
