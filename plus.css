@@ -1,0 +1,56 @@
+/* PulseMatch Plus - scoped with .pm- so it never touches existing styles */
+.pm-wrap{--pm-red:#c62828;--pm-red-dark:#a31f1f;--pm-ink:#2b2b2b;--pm-mute:#6b6b6b;--pm-line:#dcdcdc;--pm-soft:#fafafa;--pm-ok:#1b7a3d;--pm-warn:#9a5b00;
+  font-family:inherit;color:var(--pm-ink);box-sizing:border-box;margin:16px 0;padding:0 2px}
+.pm-wrap *{box-sizing:border-box}
+.pm-card{background:#fff;border:1px solid var(--pm-line);border-radius:16px;padding:18px;margin:0 0 14px}
+.pm-title{font-size:1.15rem;font-weight:700;margin:0 0 4px}
+.pm-sub{color:var(--pm-mute);font-size:.92rem;margin:0 0 14px;line-height:1.4}
+.pm-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.pm-field{flex:1 1 150px;min-width:0}
+.pm-field label{display:block;font-size:.9rem;color:var(--pm-mute);margin:0 0 6px}
+.pm-field input,.pm-field select,.pm-field textarea{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--pm-line);border-radius:10px;background:var(--pm-soft);font:inherit;color:var(--pm-ink)}
+.pm-field input:focus,.pm-field select:focus,.pm-field textarea:focus,.pm-btn:focus-visible,.pm-tabbtn:focus-visible{outline:3px solid #f0b3b3;outline-offset:1px}
+.pm-btn{min-height:46px;padding:10px 18px;border-radius:10px;border:1px solid var(--pm-red);background:var(--pm-red);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.pm-btn:hover{background:var(--pm-red-dark)}
+.pm-btn[disabled]{opacity:.6;cursor:default}
+.pm-btn.pm-ghost{background:#fff;color:var(--pm-red)}
+.pm-btn.pm-ghost:hover{background:#fdeeee}
+.pm-btn.pm-small{min-height:38px;padding:6px 14px;font-size:.92rem}
+.pm-btn.pm-full{width:100%}
+.pm-msg{font-size:.92rem;margin:8px 0;line-height:1.4}
+.pm-msg.pm-bad{color:var(--pm-red)}
+.pm-msg.pm-good{color:var(--pm-ok)}
+.pm-list{display:flex;flex-direction:column;gap:12px}
+.pm-item{border:1px solid var(--pm-line);border-radius:14px;padding:14px;background:#fff}
+.pm-item h4{margin:0 0 6px;font-size:1.02rem;line-height:1.3}
+.pm-meta{color:var(--pm-mute);font-size:.9rem;line-height:1.45;margin:2px 0}
+.pm-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.pm-chip{display:inline-block;padding:3px 10px;border-radius:999px;border:1px solid var(--pm-line);font-size:.82rem;background:var(--pm-soft)}
+.pm-chip.pm-blood{border-color:var(--pm-red);color:var(--pm-red);font-weight:700;background:#fff}
+.pm-chip.pm-ok{border-color:#9fd3b2;color:var(--pm-ok);background:#f2fbf5}
+.pm-chip.pm-warn{border-color:#ecc98d;color:var(--pm-warn);background:#fff8ec}
+.pm-dist{font-weight:700;color:var(--pm-red)}
+.pm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pm-actions a{text-decoration:none;display:inline-flex;align-items:center}
+.pm-contact{margin-top:10px;padding:10px 12px;border-radius:10px;background:#f2fbf5;border:1px solid #9fd3b2;font-size:.95rem;line-height:1.6;word-break:break-word}
+.pm-contact a{color:var(--pm-ok);font-weight:600}
+.pm-note{font-size:.84rem;color:var(--pm-mute);margin:10px 0 0;line-height:1.4}
+.pm-extras{border:1px dashed #e3a7a7;border-radius:12px;padding:12px;margin:4px 0 14px;background:#fff8f8}
+.pm-extras .pm-lead{font-weight:700;margin:0 0 10px;font-size:.98rem}
+.pm-tab-extra{flex:1 1 100% !important;grid-column:1/-1 !important;width:100% !important}
+.pm-floating{position:fixed;right:14px;bottom:16px;z-index:9999;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+
+/* standalone page */
+body.pm-page{margin:0;background:#fff;font-family:Roboto,"Segoe UI",system-ui,sans-serif;color:#2b2b2b}
+.pm-head{background:#c62828;color:#fff;text-align:center;padding:22px 16px 18px}
+.pm-head h1{margin:0 0 4px;font-size:1.9rem}
+.pm-head p{margin:0 0 12px;opacity:.95}
+.pm-head .pm-lang{display:inline-flex;gap:10px}
+.pm-head .pm-lang button{min-height:40px;padding:6px 20px;border-radius:999px;border:2px solid #fff;background:transparent;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.pm-head .pm-lang button.pm-on{background:#fff;color:#c62828}
+.pm-head a.pm-home{display:inline-block;margin-top:12px;color:#fff;font-size:.95rem}
+.pm-main{max-width:720px;margin:0 auto;padding:16px}
+.pm-tabs{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.pm-tabbtn{flex:1 1 140px;min-height:50px;border-radius:12px;border:1px solid #dcdcdc;background:#fff;font:inherit;font-weight:600;cursor:pointer;color:#2b2b2b}
+.pm-tabbtn.pm-on{background:#c62828;color:#fff;border-color:#c62828}
+@media (prefers-reduced-motion:no-preference){.pm-item{transition:border-color .15s}.pm-item:hover{border-color:#e3a7a7}}

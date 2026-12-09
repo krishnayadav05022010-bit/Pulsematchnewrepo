@@ -1,0 +1,10 @@
+name,type,state,city,address,lat,lon,phone,open_24x7,blood_available,verified,last_checked
+All India Institute of Medical Sciences (AIIMS),hospital,Delhi,New Delhi,"Ansari Nagar, New Delhi",28.5672,77.2100,,yes,,no,
+Safdarjung Hospital,hospital,Delhi,New Delhi,"Ansari Nagar West, New Delhi",28.5677,77.2066,,yes,,no,
+KEM Hospital,hospital,Maharashtra,Mumbai,"Parel, Mumbai",19.0030,72.8421,,yes,,no,
+Sassoon General Hospital,hospital,Maharashtra,Pune,"Near Pune Railway Station, Pune",18.5279,73.8747,,yes,,no,
+SMS Hospital,hospital,Rajasthan,Jaipur,"JLN Marg, Jaipur",26.9055,75.8147,,yes,,no,
+PGIMER,hospital,Chandigarh,Chandigarh,"Sector 12, Chandigarh",30.7646,76.7764,,yes,,no,
+Osmania General Hospital,hospital,Telangana,Hyderabad,"Afzalgunj, Hyderabad",17.3714,78.4745,,yes,,no,
+Christian Medical College (CMC),hospital,Tamil Nadu,Vellore,"Ida Scudder Road, Vellore",12.9249,79.1353,,yes,,no,
+Medical College and Hospital Kolkata,hospital,West Bengal,Kolkata,"College Street, Kolkata",22.5744,88.3629,,yes,,no,
